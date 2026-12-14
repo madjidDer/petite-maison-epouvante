@@ -43,6 +43,20 @@ Le [workflow « Expérimentation qualité »](../.github/workflows/experimentati
 
 Si Jest échoue, le workflow poursuit l’analyse avec Trivy et conserve les rapports disponibles. On peut ainsi consulter les résultats des deux contrôles dans une même exécution. Une règle de branche peut ensuite rendre leur réussite obligatoire avant la fusion.
 
+## Résultats sur GitHub Actions
+
+Lors de [l’exécution du workflow](https://github.com/madjidDer/petite-maison-epouvante/actions/runs/49256877421), les trois scénarios ont tourné en parallèle sur Ubuntu avec Node.js 24. Les journaux montrent les mêmes résultats qu’en local.
+
+| Journal GitHub | Résultat de Jest | Analyse Trivy |
+|---|---|---|
+| [Normal](https://github.com/madjidDer/petite-maison-epouvante/actions/runs/49256877421/job/151540679924) | 5 tests réussis, couverture de 100 % | Aucun signalement élevé ou critique |
+| [Erreur volontaire](https://github.com/madjidDer/petite-maison-epouvante/actions/runs/49256877421/job/151540679628) | 1 échec sur 6 tests, couverture de 100 % | Aucun signalement élevé ou critique |
+| [Couverture insuffisante](https://github.com/madjidDer/petite-maison-epouvante/actions/runs/49256877421/job/151540679019) | 1 test réussi, refus au seuil de 80 % avec 50 % de couverture | Aucun signalement élevé ou critique |
+
+**Pourquoi les trois tâches sont-elles vertes ?** La mention `[essais-ci]` dans le message du commit déclenche les trois scénarios. Pour les deux erreurs volontaires, le workflow vérifie que Jest renvoie un code d’échec et que le journal indique la cause attendue. Si Jest accepte l’un de ces cas, l’expérience échoue. En lancement manuel individuel, GitHub affiche directement l’échec de Jest pour ces deux scénarios.
+
+Trivy s’est exécuté dans les trois cas. Chaque tâche a produit une archive contenant le journal de Jest, le détail de la couverture et le rapport de sécurité. L’expérience démontre la détection des erreurs. Le blocage effectif d’une fusion dépend des règles de branche du dépôt.
+
 ## Choix pour le prototype
 
 Je retiens Jest avec un seuil de 80 % de couverture des branches. Les essais locaux montrent que les deux contrôles se complètent. Un test peut réussir alors que plusieurs règles métier ne sont jamais testées. À l’inverse, une couverture de 100 % ne garantit pas que le résultat est correct.
