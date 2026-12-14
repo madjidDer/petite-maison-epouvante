@@ -1,0 +1,68 @@
+name: Expérimentation qualité
+on:
+  pull_request:
+    paths: ['experimentation/**', '.github/workflows/experimentation.yml']
+  push:
+    paths: ['experimentation/**', '.github/workflows/experimentation.yml']
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: Scénario Jest
+        type: choice
+        options: [normal, echec, couverture]
+        default: normal
+permissions:
+  contents: read
+jobs:
+  controles:
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: ${{ fromJSON(github.event_name == 'push' && contains(github.event.head_commit.message, '[essais-ci]') && '["normal","echec","couverture"]' || '["normal"]') }}
+    env:
+      SCENARIO: ${{ inputs.scenario || matrix.scenario }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: experimentation
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - name: Tests et couverture
+        run: |
+          status=0
+          npm test 2>&1 | tee jest.txt || status=$?
+          if [[ "$GITHUB_EVENT_NAME" == push && "$SCENARIO" != normal ]]; then
+            test "$status" -eq 1
+            if [[ "$SCENARIO" == echec ]]; then
+              grep -F '1 failed, 5 passed' jest.txt
+              grep -F 'Type invalide' jest.txt
+            else
+              grep -F 'coverage threshold for branches (80%) not met: 50%' jest.txt
+              grep -F '1 passed, 1 total' jest.txt
+            fi
+          else
+            exit "$status"
+          fi
+      - name: Analyse des dépendances
+        if: ${{ !cancelled() }}
+        run: |
+          curl -fsSL https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz -o "$RUNNER_TEMP/trivy.tar.gz"
+          echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  $RUNNER_TEMP/trivy.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/trivy.tar.gz" -C "$RUNNER_TEMP" trivy
+          "$RUNNER_TEMP/trivy" fs --scanners vuln --include-dev-deps --severity HIGH,CRITICAL --exit-code 1 --skip-dirs node_modules --output trivy.txt .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ !cancelled() }}
+        with:
+          name: rapports-${{ env.SCENARIO }}
+          path: |
+            experimentation/jest.txt
+            experimentation/coverage/
+            experimentation/trivy.txt

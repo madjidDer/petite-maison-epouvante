@@ -1,0 +1,19 @@
+
+> test
+> tsc && jest --runInBand --coverage
+
+PASS tests/annonce.test.js
+  √ accepte un troc (2 ms)
+
+------------|---------|----------|---------|---------|-------------------
+File        | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+------------|---------|----------|---------|---------|-------------------
+All files   |   66.66 |       50 |     100 |   66.66 |                   
+ annonce.js |   66.66 |       50 |     100 |   66.66 | 6,8,10            
+------------|---------|----------|---------|---------|-------------------
+Jest: "global" coverage threshold for branches (80%) not met: 50%
+Test Suites: 1 passed, 1 total
+Tests:       1 passed, 1 total
+Snapshots:   0 total
+Time:        0.195 s, estimated 1 s
+Ran all test suites.

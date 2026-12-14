@@ -17,4 +17,6 @@ Le développement du POC se concentre sur la **publication d’une annonce de tr
 - [Qualité et stratégie de tests](docs/03-qualite-et-strategie-de-tests.md)
 - [Cycle DevSecOps et pipeline CI/CD](docs/04-devsecops-et-cicd.md)
 - [Architecture technique de la plateforme](docs/05-architecture-technique.md)
+- [Compétences de l’équipe et plan de formation](docs/06-competences-et-formation.md)
 - [Registre des risques de livraison](docs/07-risques-projet.xlsx)
+- [Expérimentation GitHub Actions, Jest et Trivy](docs/08-experimentation.md)
