@@ -20,3 +20,22 @@ Le développement du POC se concentre sur la **publication d’une annonce de tr
 - [Compétences de l’équipe et plan de formation](docs/06-competences-et-formation.md)
 - [Registre des risques de livraison](docs/07-risques-projet.xlsx)
 - [Expérimentation GitHub Actions, Jest et Trivy](docs/08-experimentation.md)
+
+## Démarrer le prototype en local
+
+Utiliser Node.js 24 avec npm et Docker Compose. Depuis la racine du dépôt, copier `.env.example` dans `.env` lors de la première installation. Les valeurs proposées sont réservées au développement local.
+
+```sh
+npm ci
+docker compose up -d --wait postgres
+npm run build
+npm start -w backend
+```
+
+Dans un second terminal, lancer `npm run dev -w frontend` puis ouvrir l’adresse indiquée par Vite. La page affiche le résultat de la requête vers `/api/health`. L’API interroge PostgreSQL et renvoie le statut HTTP 503 si la base est indisponible.
+
+Pour arrêter les serveurs, utiliser Ctrl+C dans chaque terminal puis `docker compose down`. Le volume PostgreSQL conserve les données.
+
+## Contrôles du prototype
+
+Lancer `npm run lint`, `npm run build` et `npm test`. La [CI du prototype](.github/workflows/poc.yml) vérifie aussi la connexion à une base PostgreSQL isolée et analyse les dépendances avec Trivy. Jest mesure la couverture des sources du backend hors démarrage du serveur, avec un seuil de 80 % des branches.

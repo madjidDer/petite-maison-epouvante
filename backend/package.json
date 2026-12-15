@@ -1,0 +1,20 @@
+{
+  "name": "@pme/backend",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "start": "node --env-file=../.env dist/main.js",
+    "test": "tsc && jest --coverage --runInBand"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.2.12",
+    "@nestjs/core": "^11.2.12",
+    "@nestjs/platform-express": "^11.2.12",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1"
+  }
+}
