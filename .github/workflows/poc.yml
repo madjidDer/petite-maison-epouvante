@@ -72,6 +72,14 @@ jobs:
           if-no-files-found: error
       - name: Vérifier les mesures des annonces via Grafana
         run: node tests/supervision.mjs
+      - name: Vérifier le scénario de refus de Luc sur Compose
+        run: |
+          bash -n infrastructure/kubernetes/test-luc.sh
+          docker build -q -t pme-test-luc:ci -f infrastructure/kubernetes/test-luc.Dockerfile .
+          docker run --rm --init --network host --shm-size=256m \
+            --env-file <(grep '^PME_TEST_PASSWORD=' .env) \
+            -v "$PWD/tests/refus-luc.mjs:/test/refus-luc.mjs:ro" \
+            pme-test-luc:ci node refus-luc.mjs --compose
       - name: Analyse Trivy
         run: |
           curl -fsSL https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz -o "$RUNNER_TEMP/trivy.tar.gz"
