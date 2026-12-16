@@ -6,18 +6,34 @@ export async function verifierPublication(page) {
   const titre = page.getByLabel("Titre de l’annonce", { exact: true });
   const description = page.getByLabel("Description", { exact: true });
   const publier = bouton("Publier l’annonce");
-  await nouvelle.click({ timeout: 5000 });
+  let envois = 0;
+  page.on("request", (r) => {
+    if (r.url().endsWith("/api/annonces") && r.method() === "POST") envois++;
+  });
+  await nouvelle.click();
+  await description.fill("Bon état");
+  await page.getByRole("radio", { name: /^Don/ }).check();
+  await publier.click();
+  await page.getByText("Renseignez le titre.").waitFor();
+  assert.equal(await description.inputValue(), "Bon état");
   await bouton("Annuler").click();
   for (const type of ["Troc", "Don"]) {
     await nouvelle.click();
     const nom = "DVD Alien – " + type;
     await titre.fill(nom);
-    await publier.click();
-    await page.getByText("Renseignez la description.").waitFor();
-    await page.getByText("Choisissez Troc ou Don.").waitFor();
+    const choix = page.getByRole("radio", { name: new RegExp("^" + type) });
+    if (type === "Troc") {
+      await choix.check();
+      await publier.click();
+      await page.getByText("Renseignez la description.").waitFor();
+    } else {
+      await description.fill("DVD en bon état");
+      await publier.click();
+      await page.getByText("Choisissez Troc ou Don.").waitFor();
+    }
     assert.equal(await titre.inputValue(), nom);
     await description.fill("DVD en bon état");
-    await page.getByRole("radio", { name: new RegExp("^" + type) }).check();
+    await choix.check();
     const reponse = page.waitForResponse(
       (r) =>
         r.url().endsWith("/api/annonces") && r.request().method() === "POST",
@@ -35,4 +51,5 @@ export async function verifierPublication(page) {
     await page.getByText(type, { exact: true }).waitFor();
     await bouton("Retour à l’espace membre").click();
   }
+  assert.equal(envois, 2);
 }

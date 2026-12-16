@@ -51,6 +51,8 @@ Après la compilation et la migration, lancer `npm run test:integration -w backe
 
 ## Contrôles du prototype
 
-Pour reproduire le test Keycloak sur une base de démonstration, démarrer les deux serveurs, puis lancer `npx playwright install chromium --only-shell` et `node --env-file=.env tests/auth.mjs` depuis la racine. Le test ouvre Chromium, vérifie les deux sessions et envoie les requêtes à l’API. Il crée une annonce de test avec le compte Alice. La CI utilise une base éphémère.
+Pour essayer le formulaire, se connecter avec `alice` et choisir **Nouvelle annonce**. Saisir un titre et une description, puis sélectionner **Troc** ou **Don**. La confirmation affiche l’objet et le type après enregistrement. Le compte `luc` accède uniquement à la consultation.
+
+Pour reproduire le test sur une base de démonstration, démarrer les deux serveurs, puis lancer `npx playwright install chromium --only-shell` et `node --env-file=.env tests/auth.mjs` depuis la racine. Le test vérifie les deux sessions et crée trois annonces avec Alice, une par appel direct à l’API puis deux depuis le formulaire. Chaque champ obligatoire est omis à tour de rôle pour vérifier que le navigateur bloque l’envoi et conserve la saisie. La CI utilise une base éphémère.
 
 Lancer `npm run lint`, `npm run build` et `npm test`. La [CI du prototype](.github/workflows/poc.yml) vérifie aussi la connexion à une base PostgreSQL isolée et analyse les dépendances avec Trivy. Jest mesure la couverture des sources du backend hors démarrage du serveur, avec un seuil de 80 % des branches.
