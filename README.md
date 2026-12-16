@@ -51,6 +51,24 @@ Le tableau affiche l’état de la collecte, les publications réussies, les err
 
 Le p95 est une estimation issue de l’histogramme côté serveur. Les refus 400, 401 et 403 sont distingués des erreurs 5xx. Les objectifs de 800 ms et de 1 % d’échecs concernent les tentatives valides mesurées côté client pendant le test de charge JMeter. Les [contrôles de supervision](tests/supervision.mjs) vérifient les compteurs d’une exécution isolée du parcours en CI.
 
+## Images du prototype
+
+Pour tester les images sur une machine de développement avec Docker Compose, créer `.env` depuis `.env.example` et arrêter les serveurs locaux qui utilisent les ports 3000 et 5173. Depuis la racine du dépôt, lancer les commandes suivantes.
+
+```sh
+docker compose --profile supervision --profile images up -d --build --wait
+docker compose --profile supervision exec -T api node backend/migrations/migrate.cjs
+```
+
+Le [frontend local](http://127.0.0.1:5173/) est servi par Nginx. Il relaie les appels `/api/*` vers `API_UPSTREAM` (par défaut `api:3000`). Le navigateur lit l’adresse publique de Keycloak dans `/config.json`. Compose fournit `KEYCLOAK_URL=http://127.0.0.1:8080`. L’image utilise `https://auth.epouvante.test` par défaut. La terminaison TLS relève de l’entrée du cluster. Pour arrêter la démonstration, lancer `docker compose --profile supervision --profile images down`.
+
+La CI teste les images et dépose les rapports dans `trivy-images`. Une vulnérabilité élevée ou critique bloque la publication. Sur `main`, après réussite des contrôles, GitHub Actions transfère les deux images testées au job de publication sans les reconstruire. Le nom de version correspond au SHA complet du commit.
+
+- `ghcr.io/madjidder/petite-maison-epouvante-api`
+- `ghcr.io/madjidder/petite-maison-epouvante-frontend`
+
+Le résumé du job de publication donne les empreintes des images pour le déploiement. L’accès à un paquet privé depuis K3s demande une autorisation de lecture du registre.
+
 ## Connexion et comptes de démonstration
 
 Keycloak importe le [domaine de démonstration](infrastructure/keycloak/pme-realm.json) à la création du conteneur. Le compte `alice` possède le rôle `membre` et peut publier. Le compte `luc` possède le rôle `lecteur` et peut uniquement consulter. Les deux utilisent la valeur de `PME_TEST_PASSWORD` dans le fichier `.env`. Pour une installation existante, reprendre les deux lignes Keycloak de `.env.example`.

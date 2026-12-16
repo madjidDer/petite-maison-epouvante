@@ -10,13 +10,15 @@ function App() {
   >("chargement");
   useEffect(() => {
     initialisation
-      .then((active) => setEtat(active ? "connecte" : "visiteur"))
+      .then((active) => {
+        session.onTokenExpired = () => {
+          session.updateToken(30).catch(() => setEtat("visiteur"));
+        };
+        setEtat(active ? "connecte" : "visiteur");
+      })
       .catch(() => setEtat("erreur"));
-    session.onTokenExpired = () => {
-      session.updateToken(30).catch(() => setEtat("visiteur"));
-    };
   }, []);
-  const nom = session.tokenParsed?.preferred_username ?? "Membre";
+  const nom = session?.tokenParsed?.preferred_username ?? "Membre";
   return (
     <>
       <header>
