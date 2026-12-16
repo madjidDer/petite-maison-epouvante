@@ -20,11 +20,15 @@ jobs:
           kubectl kustomize infrastructure > "$RUNNER_TEMP/pme.yaml"
           docker run --rm -v "$PWD/infrastructure/kubernetes/Caddyfile:/etc/caddy/Caddyfile:ro" \
             caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
-      - name: Tester les droits de migration et de publication
+      - name: Tester le démarrage sans root et les droits SQL
         run: |
-          docker run -d --name db -v "$PWD/infrastructure/kubernetes/init.sh:/docker-entrypoint-initdb.d/init.sh:ro" \
+          docker run -d --name db --user 70:70 \
+            -e PGDATA=/var/lib/postgresql/data/pgdata \
+            -v "$PWD/infrastructure/kubernetes/init.sh:/docker-entrypoint-initdb.d/init.sh:ro" \
             -e POSTGRES_PASSWORD="$(openssl rand -hex 24)" -e KEYCLOAK_PASSWORD="$(openssl rand -hex 24)" \
             -e API_PASSWORD="$(openssl rand -hex 24)" -e MIGRATION_PASSWORD="$(openssl rand -hex 24)" postgres:17-alpine
+          test "$(docker exec db id -un)" = postgres
+          test "$(docker exec db id -gn)" = postgres
           timeout 60 bash -c 'until docker exec db pg_isready -h 127.0.0.1 -U postgres; do sleep 2; done'
           docker exec -i db psql -v ON_ERROR_STOP=1 -U migration -d communaute < backend/migrations/001-annonces.sql
           docker exec db psql -U api -d communaute -c "INSERT INTO annonces(titre,description,type,auteur) VALUES ('Test','Exemple','Don','alice') RETURNING id"
