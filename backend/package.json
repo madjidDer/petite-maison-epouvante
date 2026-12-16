@@ -2,6 +2,7 @@
   "name": "@pme/backend",
   "private": true,
   "scripts": {
+    "migrate": "node --env-file=../.env migrations/migrate.cjs",
     "build": "tsc",
     "start": "node --env-file=../.env dist/main.js",
     "test": "tsc && jest --coverage --runInBand"

@@ -3,8 +3,9 @@ import { Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { Pool } from "pg";
 import { HealthController } from "./health";
+import { AnnoncesController } from "./annonces/annonces.controller";
 @Module({
-  controllers: [HealthController],
+  controllers: [HealthController, AnnoncesController],
   providers: [
     {
       provide: Pool,
