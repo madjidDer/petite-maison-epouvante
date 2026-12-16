@@ -26,7 +26,7 @@ jobs:
           cp .env.example .env
           docker compose up -d --wait postgres keycloak
           npm run migrate -w backend
-          npm start -w backend &
+          docker compose --profile supervision up -d --build api prometheus grafana
           curl --retry 10 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:3000/api/health | grep -F '"status":"ok"'
       - name: Publication et refus avec PostgreSQL
         run: npm run test:integration -w backend
@@ -43,6 +43,8 @@ jobs:
           name: acceptation-US-01
           path: preuves/acceptation/
           if-no-files-found: error
+      - name: Vérifier les mesures des annonces via Grafana
+        run: node tests/supervision.mjs
       - name: Analyse Trivy
         run: |
           curl -fsSL https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz -o "$RUNNER_TEMP/trivy.tar.gz"

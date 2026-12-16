@@ -36,6 +36,21 @@ npm start -w backend
 
 Dans un second terminal, lancer `npm run dev -w frontend` puis ouvrir [l’espace membre](http://127.0.0.1:5173/). L’adresse exacte est enregistrée dans Keycloak. Au premier démarrage, attendre que [le domaine pme](http://127.0.0.1:8080/realms/pme/.well-known/openid-configuration) réponde avant de se connecter. La route publique `/api/health` vérifie la connexion à PostgreSQL.
 
+## Suivre les publications dans Grafana
+
+Pour la démonstration, utiliser le profil Docker Compose `supervision` après la migration PostgreSQL. Il lance l’API à la place de `npm start -w backend`. Arrêter le serveur NestJS local s’il occupe déjà le port 3000.
+
+```sh
+docker compose --profile supervision up -d --build
+npm run dev -w frontend
+```
+
+Ouvrir [Troc et don dans Grafana](http://127.0.0.1:3001/d/pme-annonces) puis publier une annonce avec Alice. [Prometheus](http://127.0.0.1:9090/targets) interroge le port interne 9464 de l’API toutes les cinq secondes. Grafana est en lecture seule anonyme sur la boucle locale pour cette démonstration. Arrêter les services avec `docker compose --profile supervision down`.
+
+Le tableau affiche l’état de la collecte, les publications réussies, les erreurs serveur, le débit par code HTTP et le p95 des publications réussies. Les compteurs repartent de zéro au redémarrage de l’API. Les courbes utilisent une fenêtre d’une minute et nécessitent plusieurs collectes. Sans nouvelle publication réussie, le p95 peut être absent.
+
+Le p95 est une estimation issue de l’histogramme côté serveur. Les refus 400, 401 et 403 sont distingués des erreurs 5xx. Les objectifs de 800 ms et de 1 % d’échecs concernent les tentatives valides mesurées côté client pendant le test de charge JMeter. Les [contrôles de supervision](tests/supervision.mjs) vérifient les compteurs d’une exécution isolée du parcours en CI.
+
 ## Connexion et comptes de démonstration
 
 Keycloak importe le [domaine de démonstration](infrastructure/keycloak/pme-realm.json) à la création du conteneur. Le compte `alice` possède le rôle `membre` et peut publier. Le compte `luc` possède le rôle `lecteur` et peut uniquement consulter. Les deux utilisent la valeur de `PME_TEST_PASSWORD` dans le fichier `.env`. Pour une installation existante, reprendre les deux lignes Keycloak de `.env.example`.
