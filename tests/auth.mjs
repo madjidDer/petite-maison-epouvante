@@ -1,5 +1,6 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { verifierPublication } from "./publication.mjs";
 
 async function publier(token) {
   const response = await fetch("http://127.0.0.1:3000/api/annonces", {
@@ -34,6 +35,12 @@ try {
     const tokens = await (await exchange).json();
     await page.getByText("Bienvenue, " + login).waitFor();
     assert.equal(await publier(tokens.access_token), status);
+    if (login === "alice") await verifierPublication(page);
+    else
+      assert.equal(
+        await page.getByRole("button", { name: "Nouvelle annonce" }).count(),
+        0,
+      );
     await page.getByRole("button", { name: "Se déconnecter" }).click();
     await page.getByRole("button", { name: "Se connecter" }).waitFor();
     console.log(login, status, "déconnexion réussie");
