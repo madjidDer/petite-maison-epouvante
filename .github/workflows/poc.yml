@@ -30,12 +30,19 @@ jobs:
           curl --retry 10 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:3000/api/health | grep -F '"status":"ok"'
       - name: Publication et refus avec PostgreSQL
         run: npm run test:integration -w backend
-      - name: Connexion Keycloak et droits de publication
+      - name: Acceptation US-01 avec Chromium, Keycloak et PostgreSQL
         run: |
           npx playwright install chromium --only-shell
           npm run dev -w frontend &
           curl --retry 60 --retry-all-errors --retry-delay 2 -fsS http://127.0.0.1:8080/realms/pme/.well-known/openid-configuration -o /dev/null
           node --env-file=.env tests/auth.mjs
+      - name: Conserver le rapport et les captures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: acceptation-US-01
+          path: preuves/acceptation/
+          if-no-files-found: error
       - name: Analyse Trivy
         run: |
           curl -fsSL https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz -o "$RUNNER_TEMP/trivy.tar.gz"
