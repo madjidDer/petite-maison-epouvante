@@ -4,6 +4,16 @@ Ce déploiement cible le nœud local `mad-vmware-virtual-platform` avec K3s sans
 
 ## 1. Installer les services
 
+Sur le nœud Ubuntu, charger le profil AppArmor avant le premier déploiement et après chaque modification du profil. Le fichier installé dans /etc/apparmor.d permet son chargement au redémarrage. Sans ce profil, Kubernetes refuse de démarrer PostgreSQL.
+
+```bash
+sudo apparmor_parser -Q -T infrastructure/kubernetes/pme-postgres &&
+sudo install -m 0644 infrastructure/kubernetes/pme-postgres /etc/apparmor.d/pme-postgres &&
+sudo apparmor_parser -r -T /etc/apparmor.d/pme-postgres
+```
+
+Le profil autorise les signaux entre processus PostgreSQL même lorsque le noyau ajoute le suffixe `//&unconfined` au nom du profil. Voir [l’incident containerd 14485](https://github.com/containerd/containerd/issues/14485). Conserver le volume existant en cas de récupération après un arrêt interrompu.
+
 ```bash
 kubectl get nodes -o wide
 sudo ss -ltnp '( sport = :80 or sport = :443 )'

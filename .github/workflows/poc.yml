@@ -16,6 +16,7 @@ jobs:
           persist-credentials: false
       - name: Vérifier les scripts, Kustomize et les routes Caddy
         run: |
+          sudo apparmor_parser -Q -T infrastructure/kubernetes/pme-postgres
           for script in infrastructure/kubernetes/*.sh; do bash -n "$script"; done
           kubectl kustomize infrastructure > "$RUNNER_TEMP/pme.yaml"
           docker run --rm -v "$PWD/infrastructure/kubernetes/Caddyfile:/etc/caddy/Caddyfile:ro" \

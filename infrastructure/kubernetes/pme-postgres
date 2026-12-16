@@ -1,0 +1,27 @@
+abi <abi/3.0>,
+#include <tunables/global>
+
+profile pme-postgres flags=(attach_disconnected,mediate_deleted) {
+  # PostgreSQL Alpine tourne sous le compte 70, sans changement d’utilisateur.
+  /** r,
+  /{bin,sbin,usr/bin,usr/sbin,usr/local/bin}/** ix,
+  /{lib,usr/lib,usr/local/lib}/** m,
+  /usr/local/bin/** m,
+  /dev/{null,zero,tty,pts/*} rw,
+  /dev/shm/{,**} rwk,
+  /tmp/{,**} rwk,
+  /run/postgresql/{,**} rwk,
+  /var/lib/postgresql/data/{,**} rwk,
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  network unix,
+
+  # Le runtime peut arrêter le serveur. Les envois restent internes au profil.
+  signal (receive) peer=unconfined,
+  signal (receive) peer=runc,
+  signal (receive) peer=crun,
+  signal (send,receive) peer=pme-postgres,
+  signal (send,receive) peer="pme-postgres//&unconfined",
+}

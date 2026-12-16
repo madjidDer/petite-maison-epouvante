@@ -43,6 +43,13 @@ spec:
       containers:
         - name: postgres
           image: postgres:17-alpine
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+            appArmorProfile:
+              type: Localhost
+              localhostProfile: pme-postgres
           resources:
             requests: {cpu: 50m, memory: 64Mi}
             limits: {memory: 512Mi}
