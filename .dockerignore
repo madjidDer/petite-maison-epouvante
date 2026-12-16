@@ -1,0 +1,6 @@
+**
+!package*.json
+!frontend/package.json
+!backend/package.json
+!backend/tsconfig.json
+!backend/src/**

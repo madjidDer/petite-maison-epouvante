@@ -1,5 +1,48 @@
 name: pme-poc
 services:
+  api:
+    profiles: [supervision]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      LISTEN_HOST: 0.0.0.0
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGUSER: ${PGUSER:?}
+      PGPASSWORD: ${PGPASSWORD:?}
+      PGDATABASE: ${PGDATABASE:?}
+      KEYCLOAK_ISSUER: http://127.0.0.1:8080/realms/pme
+      KEYCLOAK_JWKS_URL: http://keycloak:8080/realms/pme/protocol/openid-connect/certs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+    ports:
+      - "127.0.0.1:3000:3000"
+  prometheus:
+    profiles: [supervision]
+    image: prom/prometheus:v3.17.0
+    depends_on: [api]
+    volumes:
+      - ./infrastructure/supervision/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:9090:9090"
+  grafana:
+    profiles: [supervision]
+    image: grafana/grafana:13.4.0
+    depends_on: [prometheus]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./infrastructure/supervision/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/supervision/dashboard:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:3001:3000"
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.3
     command: ["start-dev", "--import-realm"]
