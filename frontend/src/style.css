@@ -1,38 +1,233 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --or: #f8c689;
+  --bord: #725c70;
+  --texte: #f6ece5;
+  --clair: #d8cbd3;
+}
 body {
   margin: 0;
-  background: #160f15;
-  color: #fff4de;
-  font: 1rem/1.6 system-ui;
-  display: grid;
-  min-height: 100svh;
-  place-items: center;
+  background: #19161c;
+  color: var(--texte);
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+}
+header,
+.marque,
+.actions,
+.choix,
+.choix label {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+header {
+  justify-content: space-between;
+  padding: 1rem 5%;
+  background: #27202b;
+  border-bottom: 1px solid #493749;
+  flex-wrap: wrap;
+}
+.marque {
+  font:
+    1.28rem Georgia,
+    serif;
+  gap: 0.7rem;
+}
+svg {
+  color: var(--or);
+  background: #402e3c;
+  border-radius: 8px;
+  flex-shrink: 0;
 }
 main {
-  padding: 2rem;
+  width: min(700px, 91%);
+  margin: clamp(2rem, 6vh, 5rem) auto;
+  overflow-wrap: anywhere;
+}
+h1,
+h2 {
+  font:
+    normal clamp(2rem, 5vw, 2.7rem)/1.16 Georgia,
+    serif;
+  margin: 0 0 0.5rem;
+}
+h1:focus {
+  outline: none;
+}
+h2 {
+  font-size: 1.95rem;
 }
 p {
-  color: #ffac8c;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  margin: 0.4rem 0 1.6rem;
+  color: var(--clair);
 }
-h1 {
-  font: bold clamp(3rem, 10vw, 7rem)/1 Georgia;
-  margin: 0.4em 0;
+.carte,
+article {
+  border: 1px solid var(--bord);
+  border-radius: 12px;
+  padding: clamp(1.2rem, 4vw, 2rem);
+  background: #27212b;
+}
+.entree {
+  max-width: 510px;
+  margin: auto;
 }
 button {
-  margin-top: 2rem;
-  background: #ffac8c;
-  color: #160f15;
-  font: inherit;
-  border: none;
-  border-radius: 0.3rem;
-  padding: 0.7rem 1rem;
   cursor: pointer;
+  padding: 0.85rem 1.25rem;
+  font: 700 1rem system-ui;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--or);
+  color: #251820;
+  min-height: 44px;
 }
-footer {
-  margin-top: 2rem;
-  font-size: 0.9rem;
+button:hover {
+  filter: brightness(1.1);
+}
+button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+button.lien {
+  padding: 0;
+  background: none;
+  color: var(--clair);
+  font-size: 0.92rem;
+}
+button.lien:hover {
+  text-decoration: underline;
 }
 a {
-  color: #ffac8c;
+  color: var(--or);
+}
+.secondaire {
+  border-color: #a48da2;
+  background: #27212b;
+  color: var(--texte);
+}
+label,
+legend {
+  display: block;
+  font-weight: 650;
+  margin-bottom: 0.5rem;
+}
+input:not([type="radio"]),
+textarea,
+.choix label {
+  width: 100%;
+  padding: 0.85rem;
+  border: 1px solid #a48da2;
+  border-radius: 8px;
+  background: #231e26;
+  color: inherit;
+  font: inherit;
+}
+textarea {
+  resize: vertical;
+  display: block;
+}
+label[for="description"],
+fieldset,
+.actions {
+  margin-top: 1.5rem;
+}
+fieldset,
+legend {
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  margin-inline: 0;
+}
+.choix label {
+  cursor: pointer;
+  margin: 0;
+  flex: 1;
+  gap: 0.7rem;
+  font-weight: bold;
+}
+.choix label:has(:checked) {
+  background: #402c34;
+  border-color: var(--or);
+  box-shadow: 0 0 0 1px var(--or);
+}
+input[type="radio"] {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0;
+  accent-color: var(--or);
+}
+small {
+  display: block;
+  color: var(--clair);
+  font-weight: normal;
+}
+:focus-visible {
+  outline: 3px solid #ffdcad;
+  outline-offset: 4px;
+}
+[role="alert"] {
+  color: #ffafa9;
+  margin-top: 0.4rem;
+}
+form [aria-invalid="true"],
+.choix label:has([aria-invalid="true"]) {
+  border-color: #ffafa9;
+}
+article {
+  background: #211b23;
+  margin-bottom: 1.5rem;
+  color: var(--clair);
+  padding: 1.2rem;
+}
+article h2 {
+  color: var(--texte);
+  font: bold 1.2rem system-ui;
+  margin-top: 0.8rem;
+}
+article p {
+  white-space: pre-wrap;
+}
+article span {
+  color: var(--or);
+  background: #402c34;
+  padding: 0.25rem 0.65rem;
+  border-radius: 6px;
+}
+.succes {
+  display: inline-grid;
+  place-items: center;
+  background: #28423a;
+  color: #a6f2c5;
+  border-radius: 50%;
+  width: 2.4rem;
+  height: 2.4rem;
+  margin-right: 0.65rem;
+  font: 1.5rem system-ui;
+}
+@media (max-width: 540px) {
+  .marque {
+    font-size: 1.04rem;
+  }
+  header {
+    gap: 0;
+    padding: 0.7rem 5%;
+  }
+  header .lien {
+    margin-left: auto;
+  }
+  .choix,
+  .actions {
+    gap: 0.65rem;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .actions button {
+    width: 100%;
+  }
 }
