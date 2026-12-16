@@ -12,8 +12,6 @@ sudo install -m 0644 infrastructure/kubernetes/pme-postgres /etc/apparmor.d/pme-
 sudo apparmor_parser -r -T /etc/apparmor.d/pme-postgres
 ```
 
-Le profil autorise les signaux entre processus PostgreSQL même lorsque le noyau ajoute le suffixe `//&unconfined` au nom du profil. Voir [l’incident containerd 14485](https://github.com/containerd/containerd/issues/14485). Conserver le volume existant en cas de récupération après un arrêt interrompu.
-
 ```bash
 kubectl get nodes -o wide
 sudo ss -ltnp '( sport = :80 or sport = :443 )'
