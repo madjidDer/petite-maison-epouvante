@@ -1,7 +1,7 @@
 type Annonce = {
   titre: string;
   description: string;
-  type: string;
+  type: "Troc" | "Don";
 };
 
 type Erreurs = Partial<Record<keyof Annonce, string>>;
@@ -22,7 +22,14 @@ export function validerAnnonce(
   }
   const titre = champ("titre");
   const description = champ("description");
-  const type = champ("type");
-  if (!titre || !description || !type) return { valide: false, erreurs };
+  const { type } = saisie;
+  if (type !== "Troc" && type !== "Don") {
+    erreurs.type =
+      type == null || (typeof type === "string" && !type.trim())
+        ? "Champ obligatoire"
+        : "Choisissez Troc ou Don";
+    return { valide: false, erreurs };
+  }
+  if (!titre || !description) return { valide: false, erreurs };
   return { valide: true, annonce: { titre, description, type } };
 }
