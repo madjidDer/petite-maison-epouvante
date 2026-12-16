@@ -27,22 +27,30 @@ Utiliser Node.js 24 avec npm et Docker Compose. Depuis la racine du dépôt, cop
 
 ```sh
 npm ci
-docker compose up -d --wait postgres
+docker compose up -d --wait postgres keycloak
 npm run migrate -w backend
 npm run build
 npm start -w backend
 ```
 
-Dans un second terminal, lancer `npm run dev -w frontend` puis ouvrir l’adresse indiquée par Vite. La page affiche le résultat de la requête vers `/api/health`. L’API interroge PostgreSQL et renvoie le statut HTTP 503 si la base est indisponible.
+Dans un second terminal, lancer `npm run dev -w frontend` puis ouvrir [l’espace membre](http://127.0.0.1:5173/). L’adresse exacte est enregistrée dans Keycloak. Au premier démarrage, attendre que [le domaine pme](http://127.0.0.1:8080/realms/pme/.well-known/openid-configuration) réponde avant de se connecter. La route publique `/api/health` vérifie la connexion à PostgreSQL.
+
+## Connexion et comptes de démonstration
+
+Keycloak importe le [domaine de démonstration](infrastructure/keycloak/pme-realm.json) à la création du conteneur. Le compte `alice` possède le rôle `membre` et peut publier. Le compte `luc` possède le rôle `lecteur` et peut uniquement consulter. Les deux utilisent la valeur de `PME_TEST_PASSWORD` dans le fichier `.env`. Pour une installation existante, reprendre les deux lignes Keycloak de `.env.example`.
+
+Le navigateur utilise le flux OpenID Connect par code avec PKCE et conserve les jetons en mémoire. L’API vérifie la signature, l’émetteur, l’audience, le client, le type et l’expiration du jeton avant de contrôler le rôle. Le serveur de développement HTTP et les comptes de test sont réservés à la machine locale.
 
 Pour arrêter les serveurs, utiliser Ctrl+C dans chaque terminal puis `docker compose down`. Le volume PostgreSQL conserve les données.
 
 ## Publication d’une annonce
 
-La route `POST /api/annonces` accepte un titre, une description et un type parmi `Troc` et `Don`. L’API prend l’auteur dans l’identité du membre vérifiée côté serveur. Elle répond HTTP 201 avec l’identifiant créé ou HTTP 400 avec les erreurs par champ. Sans identité vérifiée, elle répond HTTP 401. Cette version ne dispose pas encore du module de connexion.
+La route `POST /api/annonces` accepte un titre, une description et un type parmi `Troc` et `Don`. L’API utilise le champ `sub` du jeton vérifié comme auteur. Elle répond HTTP 201 avec l’identifiant créé ou HTTP 400 avec les erreurs par champ. Sans identité vérifiée, elle répond HTTP 401. Un compte sans rôle `membre` reçoit HTTP 403.
 
 Après la compilation et la migration, lancer `npm run test:integration -w backend`. Le test démarre un serveur NestJS sur un port local temporaire et simule le membre uniquement dans ce serveur. Il vérifie les réponses HTTP et le contenu d’une table PostgreSQL temporaire créée à partir du schéma des annonces.
 
 ## Contrôles du prototype
+
+Pour reproduire le test Keycloak sur une base de démonstration, démarrer les deux serveurs, puis lancer `npx playwright install chromium --only-shell` et `node --env-file=.env tests/auth.mjs` depuis la racine. Le test ouvre Chromium, vérifie les deux sessions et envoie les requêtes à l’API. Il crée une annonce de test avec le compte Alice. La CI utilise une base éphémère.
 
 Lancer `npm run lint`, `npm run build` et `npm test`. La [CI du prototype](.github/workflows/poc.yml) vérifie aussi la connexion à une base PostgreSQL isolée et analyse les dépendances avec Trivy. Jest mesure la couverture des sources du backend hors démarrage du serveur, avec un seuil de 80 % des branches.
