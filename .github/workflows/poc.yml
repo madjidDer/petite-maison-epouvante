@@ -7,6 +7,28 @@ on:
 permissions:
   contents: read
 jobs:
+  kubernetes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Vérifier les scripts, Kustomize et les routes Caddy
+        run: |
+          for script in infrastructure/kubernetes/*.sh; do bash -n "$script"; done
+          kubectl kustomize infrastructure > "$RUNNER_TEMP/pme.yaml"
+          docker run --rm -v "$PWD/infrastructure/kubernetes/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
+      - name: Tester les droits de migration et de publication
+        run: |
+          docker run -d --name db -v "$PWD/infrastructure/kubernetes/init.sh:/docker-entrypoint-initdb.d/init.sh:ro" \
+            -e POSTGRES_PASSWORD="$(openssl rand -hex 24)" -e KEYCLOAK_PASSWORD="$(openssl rand -hex 24)" \
+            -e API_PASSWORD="$(openssl rand -hex 24)" -e MIGRATION_PASSWORD="$(openssl rand -hex 24)" postgres:17-alpine
+          timeout 60 bash -c 'until docker exec db pg_isready -h 127.0.0.1 -U postgres; do sleep 2; done'
+          docker exec -i db psql -v ON_ERROR_STOP=1 -U migration -d communaute < backend/migrations/001-annonces.sql
+          docker exec db psql -U api -d communaute -c "INSERT INTO annonces(titre,description,type,auteur) VALUES ('Test','Exemple','Don','alice') RETURNING id"
+          docker exec db psql -U api -d communaute -Atc "SELECT has_schema_privilege('public','CREATE'), has_database_privilege('keycloak','CONNECT')" | grep -Fx 'f|f'
   prototype:
     runs-on: ubuntu-latest
     timeout-minutes: 12
