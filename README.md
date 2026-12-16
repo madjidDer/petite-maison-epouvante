@@ -60,7 +60,7 @@ docker compose --profile supervision --profile images up -d --build --wait
 docker compose --profile supervision exec -T api node backend/migrations/migrate.cjs
 ```
 
-Le [frontend local](http://127.0.0.1:5173/) est servi par Caddy. Il relaie les appels `/api/*` vers `API_UPSTREAM` (par défaut `api:3000`). Le navigateur lit l’adresse publique de Keycloak dans `/config.json`. Compose fournit `KEYCLOAK_URL=http://127.0.0.1:8080`. L’image utilise `https://auth.epouvante.test` par défaut. La terminaison TLS relève de l’entrée du cluster. Pour arrêter la démonstration, lancer `docker compose --profile supervision --profile images down`.
+Le [frontend local](http://127.0.0.1:5173/) est servi par Nginx. Il relaie les appels `/api/*` vers `API_UPSTREAM` (par défaut `api:3000`). Le navigateur lit l’adresse publique de Keycloak dans `/config.json`. Compose fournit `KEYCLOAK_URL=http://127.0.0.1:8080`. L’image utilise `https://auth.epouvante.test` par défaut. La terminaison TLS relève de l’entrée du cluster. Pour arrêter la démonstration, lancer `docker compose --profile supervision --profile images down`.
 
 La CI teste les images et dépose les rapports dans `trivy-images`. Une vulnérabilité élevée ou critique bloque la publication. Sur `main`, après réussite des contrôles, GitHub Actions transfère les deux images testées au job de publication sans les reconstruire. Le nom de version correspond au SHA complet du commit.
 
