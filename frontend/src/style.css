@@ -29,3 +29,10 @@ button {
   padding: 0.7rem 1rem;
   cursor: pointer;
 }
+footer {
+  margin-top: 2rem;
+  font-size: 0.9rem;
+}
+a {
+  color: #ffac8c;
+}
