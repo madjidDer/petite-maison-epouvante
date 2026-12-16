@@ -7,6 +7,33 @@ on:
 permissions:
   contents: read
 jobs:
+  kubernetes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Vérifier les scripts, Kustomize et les routes Caddy
+        run: |
+          sudo apparmor_parser -Q -T infrastructure/kubernetes/pme-postgres
+          for script in infrastructure/kubernetes/*.sh; do bash -n "$script"; done
+          kubectl kustomize infrastructure > "$RUNNER_TEMP/pme.yaml"
+          docker run --rm -v "$PWD/infrastructure/kubernetes/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
+      - name: Tester le démarrage sans root et les droits SQL
+        run: |
+          docker run -d --name db --user 70:70 \
+            -e PGDATA=/var/lib/postgresql/data/pgdata \
+            -v "$PWD/infrastructure/kubernetes/init.sh:/docker-entrypoint-initdb.d/init.sh:ro" \
+            -e POSTGRES_PASSWORD="$(openssl rand -hex 24)" -e KEYCLOAK_PASSWORD="$(openssl rand -hex 24)" \
+            -e API_PASSWORD="$(openssl rand -hex 24)" -e MIGRATION_PASSWORD="$(openssl rand -hex 24)" postgres:17-alpine
+          test "$(docker exec db id -un)" = postgres
+          test "$(docker exec db id -gn)" = postgres
+          timeout 60 bash -c 'until docker exec db pg_isready -h 127.0.0.1 -U postgres; do sleep 2; done'
+          docker exec -i db psql -v ON_ERROR_STOP=1 -U migration -d communaute < backend/migrations/001-annonces.sql
+          docker exec db psql -U api -d communaute -c "INSERT INTO annonces(titre,description,type,auteur) VALUES ('Test','Exemple','Don','alice') RETURNING id"
+          docker exec db psql -U api -d communaute -Atc "SELECT has_schema_privilege('public','CREATE'), has_database_privilege('keycloak','CONNECT')" | grep -Fx 'f|f'
   prototype:
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -45,6 +72,14 @@ jobs:
           if-no-files-found: error
       - name: Vérifier les mesures des annonces via Grafana
         run: node tests/supervision.mjs
+      - name: Vérifier le scénario de refus de Luc sur Compose
+        run: |
+          bash -n infrastructure/kubernetes/test-luc.sh
+          docker build -q -t pme-test-luc:ci -f infrastructure/kubernetes/test-luc.Dockerfile .
+          docker run --rm --init --network host --shm-size=256m \
+            --env-file <(grep '^PME_TEST_PASSWORD=' .env) \
+            -v "$PWD/tests/refus-luc.mjs:/test/refus-luc.mjs:ro" \
+            pme-test-luc:ci node refus-luc.mjs --compose
       - name: Analyse Trivy
         run: |
           curl -fsSL https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz -o "$RUNNER_TEMP/trivy.tar.gz"

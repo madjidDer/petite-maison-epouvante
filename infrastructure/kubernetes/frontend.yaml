@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+spec:
+  type: ClusterIP
+  selector: {app: frontend}
+  ports:
+    - {name: main, port: 8080}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: frontend}
+  template:
+    metadata:
+      labels: {app: frontend}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+        - name: frontend
+          image: ghcr.io/madjidder/petite-maison-epouvante-frontend@sha256:69247cf70de0a2f94f6e79a683280c879485fa235a3ef4b00b6f99ad1f36a8fd
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 512Mi}
+          readinessProbe:
+            httpGet: {path: /config.json, port: 8080}
+            periodSeconds: 5
+            timeoutSeconds: 3
+          env:
+            - {name: API_UPSTREAM, value: "api:3000"}
+            - {name: KEYCLOAK_URL, value: "https://auth.epouvante.test"}

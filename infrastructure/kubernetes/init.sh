@@ -1,0 +1,20 @@
+#!/bin/bash
+set -e
+psql -v ON_ERROR_STOP=1 -U postgres -d postgres <<'SQL'
+\getenv migration MIGRATION_PASSWORD
+\getenv api API_PASSWORD
+\getenv kc KEYCLOAK_PASSWORD
+CREATE ROLE migration LOGIN PASSWORD :'migration';
+CREATE ROLE api LOGIN PASSWORD :'api';
+CREATE ROLE keycloak LOGIN PASSWORD :'kc';
+CREATE DATABASE communaute OWNER migration;
+CREATE DATABASE keycloak OWNER keycloak;
+REVOKE ALL ON DATABASE keycloak FROM PUBLIC;
+REVOKE ALL ON DATABASE communaute FROM PUBLIC;
+GRANT CONNECT ON DATABASE communaute TO api;
+\connect communaute
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO api;
+ALTER DEFAULT PRIVILEGES FOR ROLE migration IN SCHEMA public
+  GRANT SELECT, INSERT ON TABLES TO api;
+SQL
