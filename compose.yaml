@@ -21,6 +21,11 @@ services:
         condition: service_started
     ports:
       - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 3s
+      timeout: 4s
+      retries: 15
   prometheus:
     profiles: [supervision]
     image: prom/prometheus:v3.17.0
