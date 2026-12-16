@@ -25,8 +25,11 @@ jobs:
         run: |
           cp .env.example .env
           docker compose up -d --wait postgres
+          npm run migrate -w backend
           npm start -w backend &
           curl --retry 10 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:3000/api/health | grep -F '"status":"ok"'
+      - name: Publication et refus avec PostgreSQL
+        run: npm run test:integration -w backend
       - name: Analyse Trivy
         run: |
           curl -fsSL https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz -o "$RUNNER_TEMP/trivy.tar.gz"

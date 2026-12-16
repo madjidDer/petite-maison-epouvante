@@ -28,6 +28,7 @@ Utiliser Node.js 24 avec npm et Docker Compose. Depuis la racine du dépôt, cop
 ```sh
 npm ci
 docker compose up -d --wait postgres
+npm run migrate -w backend
 npm run build
 npm start -w backend
 ```
@@ -35,6 +36,12 @@ npm start -w backend
 Dans un second terminal, lancer `npm run dev -w frontend` puis ouvrir l’adresse indiquée par Vite. La page affiche le résultat de la requête vers `/api/health`. L’API interroge PostgreSQL et renvoie le statut HTTP 503 si la base est indisponible.
 
 Pour arrêter les serveurs, utiliser Ctrl+C dans chaque terminal puis `docker compose down`. Le volume PostgreSQL conserve les données.
+
+## Publication d’une annonce
+
+La route `POST /api/annonces` accepte un titre, une description et un type parmi `Troc` et `Don`. L’API prend l’auteur dans l’identité du membre vérifiée côté serveur. Elle répond HTTP 201 avec l’identifiant créé ou HTTP 400 avec les erreurs par champ. Sans identité vérifiée, elle répond HTTP 401. Cette version ne dispose pas encore du module de connexion.
+
+Après la compilation et la migration, lancer `npm run test:integration -w backend`. Le test démarre un serveur NestJS sur un port local temporaire et simule le membre uniquement dans ce serveur. Il vérifie les réponses HTTP et le contenu d’une table PostgreSQL temporaire créée à partir du schéma des annonces.
 
 ## Contrôles du prototype
 
